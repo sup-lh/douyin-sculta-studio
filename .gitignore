@@ -1,0 +1,12 @@
+node_modules/
+dist/
+output/
+*.mp3
+*.mp4
+*.wav
+*.m4a
+.douyin-cache/
+*.tsbuildinfo
+.DS_Store
+.env
+.env.local
