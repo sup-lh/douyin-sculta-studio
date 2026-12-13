@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Play, ExternalLink } from "lucide-react";
 import { scultaRuntime, type BenchmarkEntry } from "../lib/scultaClient";
+import { MODEL_PRESETS } from "../lib/presets";
 import { AnimatedNumber } from "./AnimatedNumber";
 
 interface BenchmarkViewProps {
@@ -101,7 +102,7 @@ export function BenchmarkView({ wasmBytes, initMs, onJumpToModel }: BenchmarkVie
             onClick={handleRunLocal}
           >
             <Play size={13} />
-            <span>{running ? "正在本机 CPU 实测 7 组模型..." : "运行本机 WASM 实测"}</span>
+            <span>{running ? `正在本机 CPU 实测 ${MODEL_PRESETS.length} 组模型...` : "运行本机 WASM 实测"}</span>
           </button>
         </div>
 
@@ -171,7 +172,7 @@ export function BenchmarkView({ wasmBytes, initMs, onJumpToModel }: BenchmarkVie
           {results && (
             <div className="flex items-center gap-5 font-mono-qp text-[12px] text-[#1e293b]">
               <span>
-                7 模型总求值{" "}
+                {results.length} 模型总求值{" "}
                 <strong className="text-[#090e18]">
                   <AnimatedNumber value={totalEvalMs} decimals={1} suffix=" ms" />
                 </strong>
@@ -189,7 +190,7 @@ export function BenchmarkView({ wasmBytes, initMs, onJumpToModel }: BenchmarkVie
         {!results ? (
           <div className="flex flex-col items-start justify-between gap-4 px-5 py-7 sm:flex-row sm:items-center">
             <div className="text-[13px] text-[#64748b]">
-              点击按钮在当前设备的浏览器线程里逐一运行 7 组真实 Sculta-Pipe 场景，实测建模、GLB 导出与 CPU 软渲染耗时。
+              点击按钮在当前设备的浏览器线程里逐一运行 {MODEL_PRESETS.length} 组真实 Sculta-Pipe 场景，实测建模、GLB 导出与 CPU 软渲染耗时。
             </div>
             <button
               type="button"

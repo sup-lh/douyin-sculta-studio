@@ -58,7 +58,7 @@ const CPU_VIEWS: { id: ScultaView; label: string }[] = [
   { id: "top", label: "顶视" },
 ];
 
-const CATEGORIES: ("全部" | PresetCategory)[] = ["全部", "建筑", "机械", "工业"];
+const CATEGORIES: ("全部" | PresetCategory)[] = ["全部", "简历", "建筑", "机械", "工业"];
 
 const SPRING_FAST = { type: "spring" as const, stiffness: 460, damping: 36, mass: 0.7 };
 

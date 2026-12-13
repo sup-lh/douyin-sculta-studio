@@ -1,4 +1,4 @@
-export type PresetCategory = "机械" | "建筑" | "工业";
+export type PresetCategory = "简历" | "机械" | "建筑" | "工业";
 
 export interface ParamSpec {
   key: string;
@@ -22,6 +22,167 @@ export interface ModelPreset {
 }
 
 export const MODEL_PRESETS: ModelPreset[] = [
+  {
+    id: "lowkii-hero-gyro",
+    name: "Lowkii 首屏主雕塑",
+    category: "简历",
+    ops: "loft · bevel · cut · pipe",
+    summary: "替代 HeroPrismCanvas 原始积木：倒角黑曜石/暖石刃片、贯通开窗、嵌铜锁栓与精密双陀螺环",
+    unit: "m",
+    params: [
+      { key: "spread", label: "刃片展开半径", unit: "m", min: 1.24, max: 2.15, step: 0.04, defaultValue: 1.48 },
+      { key: "blade_h", label: "刃片高度", unit: "m", min: 1.70, max: 2.70, step: 0.06, defaultValue: 2.18 },
+      { key: "ring_r", label: "外基准环半径", unit: "m", min: 2.36, max: 2.95, step: 0.04, defaultValue: 2.56 },
+      { key: "ring_tilt", label: "陀螺环倾角", unit: "°", min: 12, max: 52, step: 2, defaultValue: 32 },
+    ],
+    code: `units("m")
+spread = 1.48
+blade_h = 2.18
+ring_r = 2.56
+ring_tilt = 32
+
+def poly(n, r) = [(r * cos(2 * pi * i / n), r * sin(2 * pi * i / n)) for i in range(n)]
+
+# 八棱切削红铜核心（中轴贯通孔）
+core = loft([
+  (-1.08, poly(8, 0.14)),
+  (-0.34, poly(8, 0.72)),
+  (0.0, poly(8, 0.84)),
+  (0.34, poly(8, 0.72)),
+  (1.08, poly(8, 0.14))
+])
+  | cut(cyl(0.22, 2.5, segs=24), at=(0, 0, 0))
+  | mat("hero_copper", color=(0.86, 0.53, 0.35), metallic=0.90, roughness=0.22, emissive=(0.55, 0.22, 0.10), emissive_strength=0.18)
+
+# 拉丝黄铜中心轴芯
+core_spindle = cyl(0.18, 2.52, segs=24)
+  | bevel(top_rim, 0.045, segs=2)
+  | bevel(bottom_rim, 0.045, segs=2)
+  | mat("hero_brass_spindle", color=(0.89, 0.75, 0.55), metallic=0.92, roughness=0.22)
+
+# 黑曜石赤道精密定位环
+core_collar = pipe(1.00, 0.87, 0.18, segs=32)
+  | bevel(outer_rim, 0.032, segs=2)
+  | mat("hero_obsidian_collar", color=(0.12, 0.11, 0.10), metallic=0.72, roughness=0.24)
+
+# 6 片倒角切削结构刃片（含上部贯通窗与下缘精密铣槽）
+_blade_base = box(0.48, 0.24, blade_h)
+  | bevel(vertical, 0.045, segs=3)
+  | bevel(top_rim, 0.025, segs=2)
+  | bevel(bottom_rim, 0.025, segs=2)
+  | cut(box(0.18, 0.44, 0.56), at=(0, 0, blade_h * 0.16))
+  | cut(box(0.56, 0.05, 0.09), at=(0, 0.12, -blade_h * 0.24))
+  | cut(box(0.56, 0.05, 0.09), at=(0, -0.12, -blade_h * 0.24))
+
+def place_blade(i, tilt, z_off) = _blade_base | rot(0, tilt, i * 60 + 90) | move(spread * cos(i * pi / 3), spread * sin(i * pi / 3), z_off)
+
+blade_0 = place_blade(0, 6, 0.18) | mat("warm_stone_0", color=(0.87, 0.83, 0.77), metallic=0.14, roughness=0.34)
+blade_1 = place_blade(1, -6, -0.18) | mat("obsidian_1", color=(0.12, 0.11, 0.10), metallic=0.68, roughness=0.22)
+blade_2 = place_blade(2, 6, 0.16) | mat("obsidian_2", color=(0.12, 0.11, 0.10), metallic=0.68, roughness=0.22)
+blade_3 = place_blade(3, -6, -0.16) | mat("warm_stone_3", color=(0.87, 0.83, 0.77), metallic=0.14, roughness=0.34)
+blade_4 = place_blade(4, 6, 0.18) | mat("obsidian_4", color=(0.12, 0.11, 0.10), metallic=0.68, roughness=0.22)
+blade_5 = place_blade(5, -6, -0.18) | mat("obsidian_5", color=(0.12, 0.11, 0.10), metallic=0.68, roughness=0.22)
+
+# 嵌入式拉丝铜锁栓（与每片刃片开窗精准齐平）
+def place_accent(i, tilt, z_off) = box(0.18, 0.14, 0.10) | move(0, 0, blade_h * 0.16) | rot(0, tilt, i * 60 + 90) | move(spread * cos(i * pi / 3), spread * sin(i * pi / 3), z_off)
+accent_0 = place_accent(0, 6, 0.18) | mat("trim_copper_0", color=(0.86, 0.53, 0.35), metallic=0.90, roughness=0.22)
+accent_1 = place_accent(1, -6, -0.18) | mat("trim_copper_1", color=(0.86, 0.53, 0.35), metallic=0.90, roughness=0.22)
+accent_2 = place_accent(2, 6, 0.16) | mat("trim_copper_2", color=(0.86, 0.53, 0.35), metallic=0.90, roughness=0.22)
+accent_3 = place_accent(3, -6, -0.16) | mat("trim_copper_3", color=(0.86, 0.53, 0.35), metallic=0.90, roughness=0.22)
+accent_4 = place_accent(4, 6, 0.18) | mat("trim_copper_4", color=(0.86, 0.53, 0.35), metallic=0.90, roughness=0.22)
+accent_5 = place_accent(5, -6, -0.18) | mat("trim_copper_5", color=(0.86, 0.53, 0.35), metallic=0.90, roughness=0.22)
+
+# 双向交叉精密刻度基准环
+ring_outer = pipe(ring_r + 0.065, ring_r - 0.065, 0.075, segs=64)
+  | bevel(outer_rim, 0.015, segs=1)
+  | rot(ring_tilt, 18, 0)
+  | mat("brass_ring_outer", color=(0.89, 0.75, 0.55), metallic=0.92, roughness=0.24)
+
+ring_inner = pipe(ring_r * 0.86 + 0.055, ring_r * 0.86 - 0.055, 0.065, segs=64)
+  | bevel(outer_rim, 0.012, segs=1)
+  | rot(-ring_tilt * 1.15, -24, 14)
+  | mat("copper_ring_inner", color=(0.86, 0.53, 0.35), metallic=0.88, roughness=0.24)`,
+  },
+  {
+    id: "lowkii-arch-strata",
+    name: "Lowkii 三层架构体",
+    category: "简历",
+    ops: "extrude2d · cut · shell · alpha",
+    summary: "替代 ArchStrataCanvas 示意图：L1 五总线铣槽基座 × L2 蓝宝石通孔租户层 × L3 三端实体模块",
+    unit: "m",
+    params: [
+      { key: "gap", label: "层间悬浮间距", unit: "m", min: 0.38, max: 1.35, step: 0.05, defaultValue: 0.78 },
+      { key: "slab_r", label: "六边形基座半径", unit: "m", min: 1.48, max: 2.05, step: 0.04, defaultValue: 1.72 },
+      { key: "slab_h", label: "单层板厚", unit: "m", min: 0.22, max: 0.42, step: 0.02, defaultValue: 0.30 },
+    ],
+    code: `units("m")
+gap = 0.78
+slab_r = 1.72
+slab_h = 0.30
+
+def hex2d(r) = [(r * cos(2 * pi * i / 6 + pi / 6), r * sin(2 * pi * i / 6 + pi / 6)) for i in range(6)]
+def slot_pts(n, span) = [(-span / 2 + i * span / (n - 1), 0, slab_h - 0.04) for i in range(n)]
+
+# L1 五大共享底座：深蓝黑曜石铣出 5 条总线凹槽 + 嵌铜导轨
+l1_bedrock = extrude2d(hex2d(slab_r), 0, slab_h)
+  | bevel(top_rim, 0.045, segs=3)
+  | bevel(bottom_rim, 0.035, segs=2)
+  | cut(box(0.18, 1.56, 0.14), at=slot_pts(5, 1.52))
+  | mat("l1_obsidian_navy", color=(0.08, 0.11, 0.18), metallic=0.52, roughness=0.28)
+
+l1_bus_0 = box(0.13, 1.48, 0.095, z0=slab_h - 0.105) | bevel(top_rim, 0.015, segs=2) | move(-0.76, 0, 0) | mat("bus_copper_0", color=(0.86, 0.48, 0.30), metallic=0.90, roughness=0.22)
+l1_bus_1 = box(0.13, 1.48, 0.095, z0=slab_h - 0.105) | bevel(top_rim, 0.015, segs=2) | move(-0.38, 0, 0) | mat("bus_copper_1", color=(0.86, 0.48, 0.30), metallic=0.90, roughness=0.22)
+l1_bus_2 = box(0.13, 1.48, 0.095, z0=slab_h - 0.105) | bevel(top_rim, 0.015, segs=2) | move(0.00, 0, 0) | mat("bus_copper_2", color=(0.86, 0.48, 0.30), metallic=0.90, roughness=0.22)
+l1_bus_3 = box(0.13, 1.48, 0.095, z0=slab_h - 0.105) | bevel(top_rim, 0.015, segs=2) | move(0.38, 0, 0) | mat("bus_copper_3", color=(0.86, 0.48, 0.30), metallic=0.90, roughness=0.22)
+l1_bus_4 = box(0.13, 1.48, 0.095, z0=slab_h - 0.105) | bevel(top_rim, 0.015, segs=2) | move(0.76, 0, 0) | mat("bus_copper_4", color=(0.86, 0.48, 0.30), metallic=0.90, roughness=0.22)
+
+# L2 应用商城与多租户中台：半透明蓝宝石矿物板 + 中心通孔与黄铜套环 + 3 定位孔
+z2 = slab_h + gap
+l2_slab = extrude2d(hex2d(slab_r), z2, z2 + slab_h)
+  | bevel(top_rim, 0.045, segs=3)
+  | bevel(bottom_rim, 0.045, segs=3)
+  | cut(cyl(0.56, slab_h + 0.3, segs=36), at=(0, 0, z2 + slab_h / 2))
+  | cut(cyl(0.055, slab_h + 0.3, segs=20), at=[(1.24, 0.0, z2 + slab_h / 2), (-0.62, 1.074, z2 + slab_h / 2), (-0.62, -1.074, z2 + slab_h / 2)])
+  | mat("l2_sapphire_glass", color=(0.48, 0.65, 0.84), metallic=0.12, roughness=0.18, alpha=0.72, transmission=0.35, ior=1.45)
+
+l2_collar = pipe(0.54, 0.42, slab_h + 0.06, segs=36, z0=z2 - 0.03)
+  | bevel(top_rim, 0.02, segs=2)
+  | bevel(bottom_rim, 0.02, segs=2)
+  | mat("l2_brass_collar", color=(0.84, 0.66, 0.36), metallic=0.88, roughness=0.24)
+
+# L3 前台三端：暖灰雪花石膏承台 + 3 个差异化倒角/抽壳独立应用模块
+z3 = (slab_h + gap) * 2
+l3_deck = extrude2d(hex2d(slab_r), z3, z3 + slab_h)
+  | bevel(top_rim, 0.045, segs=3)
+  | bevel(bottom_rim, 0.045, segs=3)
+  | cut(cyl(0.32, 0.14, segs=32), at=(0, 0, z3 + slab_h))
+  | mat("l3_alabaster", color=(0.94, 0.91, 0.86), metallic=0.06, roughness=0.28, alpha=0.88)
+
+l3_mod_pen = box(0.62, 0.48, 0.36, z0=z3 + slab_h)
+  | bevel(vertical, 0.06, segs=3)
+  | shell(0.055, open_top=true)
+  | move(-0.66, -0.34, 0)
+  | mat("mod_pen_copper", color=(0.82, 0.35, 0.20), metallic=0.25, roughness=0.34)
+
+l3_mod_draw = box(0.58, 0.52, 0.32, z0=z3 + slab_h)
+  | bevel(vertical, 0.07, segs=3)
+  | bevel(top_rim, 0.025, segs=2)
+  | cut(cyl(0.14, 0.5, segs=24), at=(0, 0, z3 + slab_h + 0.16))
+  | move(0.66, -0.30, 0)
+  | mat("mod_draw_navy", color=(0.12, 0.22, 0.38), metallic=0.42, roughness=0.30)
+
+l3_mod_academy = cyl(0.34, 0.38, segs=6, z0=z3 + slab_h)
+  | bevel(top_rim, 0.04, segs=2)
+  | cut(cyl(0.16, 0.24, segs=6), at=(0, 0, z3 + slab_h + 0.30))
+  | move(0.0, 0.72, 0)
+  | mat("mod_academy_slate", color=(0.24, 0.30, 0.42), metallic=0.38, roughness=0.32)
+
+# 3 根穿过 L2 精密孔洞的黄铜结构定位柱
+_pin = cyl(0.036, z3 - slab_h, segs=16, z0=slab_h)
+conduit_0 = _pin | move(1.24, 0.0, 0) | mat("pin_0", color=(0.86, 0.72, 0.50), metallic=0.90, roughness=0.24)
+conduit_1 = _pin | move(-0.62, 1.074, 0) | mat("pin_1", color=(0.86, 0.72, 0.50), metallic=0.90, roughness=0.24)
+conduit_2 = _pin | move(-0.62, -1.074, 0) | mat("pin_2", color=(0.86, 0.72, 0.50), metallic=0.90, roughness=0.24)`,
+  },
   {
     id: "nobita-house",
     name: "日式二层小屋",
