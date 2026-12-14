@@ -190,7 +190,7 @@ export function ThreeViewport({ glbBytes, sceneKey, selectedPart }: ThreeViewpor
     if (!scene || !renderer) return;
 
     if (darkStage) {
-      scene.background = new THREE.Color("#141312");
+      scene.background = new THREE.Color("#11100f");
       scene.environment = envsRef.current.dark;
       scene.environmentIntensity = 1.08;
       renderer.toneMappingExposure = 1.18;
@@ -199,14 +199,14 @@ export function ThreeViewport({ glbBytes, sceneKey, selectedPart }: ThreeViewpor
       if (rim) rim.intensity = 16;
       if (fill) fill.intensity = 1.0;
     } else {
-      scene.background = new THREE.Color("#fbfcfd");
+      scene.background = new THREE.Color("#efeae2");
       scene.environment = envsRef.current.light;
-      scene.environmentIntensity = 0.85;
-      renderer.toneMappingExposure = 1.06;
-      if (grid) grid.visible = true;
-      if (key) key.intensity = 1.4;
-      if (rim) rim.intensity = 0;
-      if (fill) fill.intensity = 0.65;
+      scene.environmentIntensity = 0.92;
+      renderer.toneMappingExposure = 1.05;
+      if (grid) grid.visible = false;
+      if (key) key.intensity = 1.65;
+      if (rim) rim.intensity = 4;
+      if (fill) fill.intensity = 0.85;
     }
   }, [darkStage]);
 
@@ -367,12 +367,12 @@ export function ThreeViewport({ glbBytes, sceneKey, selectedPart }: ThreeViewpor
         <button
           type="button"
           className="qp-btn"
-          aria-label="切换暗幕画廊与白棚灯光"
+          aria-label="切换暗幕与暖纸背景"
           onClick={() => setDarkStage((v) => !v)}
           style={btnStyle}
         >
           {darkStage ? <Sun size={13} strokeWidth={1.8} /> : <Moon size={13} strokeWidth={1.8} />}
-          <span>{darkStage ? "白棚" : "暗幕"}</span>
+          <span>{darkStage ? "暖纸" : "暗幕"}</span>
         </button>
         <button
           type="button"

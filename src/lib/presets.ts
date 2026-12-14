@@ -23,6 +23,281 @@ export interface ModelPreset {
 
 export const MODEL_PRESETS: ModelPreset[] = [
   {
+    id: "lowkii-act1-dualtrack",
+    name: "Act1 · 双轨演进雕塑",
+    category: "简历",
+    ops: "helix · louver · ring",
+    summary: "适配 lowkii.exonflow.com 首屏（SYSTEMS BUILT TO Ship）：黑曜石生产轨 × 红铜标准轨 × 18 片暖石翼肋 × 香槟黄铜边界环",
+    unit: "m",
+    params: [
+      { key: "twist_deg", label: "双轨盘旋角", unit: "°", min: 135, max: 315, step: 15, defaultValue: 225 },
+      { key: "tilt_deg", label: "雕塑斜倾角", unit: "°", min: 0, max: 32, step: 2, defaultValue: 16 },
+      { key: "r_helix", label: "双轨半径", unit: "m", min: 0.54, max: 0.88, step: 0.04, defaultValue: 0.68 },
+    ],
+    code: `units("m")
+h_span = 2.50
+r_helix = 0.68
+twist_deg = 225
+tilt_deg = 16
+n_louvers = 18
+
+def helix_path(phase, r, n) = [
+  (
+    r * (1.0 - 0.24 * sin(pi * i / n)) * cos(phase + (twist_deg * pi / 180) * i / n),
+    r * (1.0 - 0.24 * sin(pi * i / n)) * sin(phase + (twist_deg * pi / 180) * i / n),
+    (i / n - 0.5) * h_span
+  )
+  for i in range(n + 1)
+]
+
+rail_prof = [(0.044 * cos(2 * pi * i / 12), 0.044 * sin(2 * pi * i / 12)) for i in range(12)]
+copper_prof = [(0.034 * cos(2 * pi * i / 12), 0.034 * sin(2 * pi * i / 12)) for i in range(12)]
+
+# 黑曜石生产落地轨（一线写进生产）
+track_prod = sweep(rail_prof, helix_path(0, r_helix, 64), twist=0, closed=false)
+  | smooth(angle=55)
+  | rot(tilt_deg, -10, 0)
+  | mat("lowkii_obsidian_rail", color=(0.12, 0.11, 0.10), metallic=0.88, roughness=0.20)
+
+# 拉丝红铜标准沉淀轨（单客解法沉淀为团队标准）
+track_std = sweep(copper_prof, helix_path(pi, r_helix, 64), twist=0, closed=false)
+  | smooth(angle=55)
+  | rot(tilt_deg, -10, 0)
+  | mat("lowkii_copper_rail", color=(0.86, 0.44, 0.24), metallic=0.95, roughness=0.15, emissive=(0.78, 0.32, 0.12), emissive_strength=0.24)
+
+# 18 片渐扭暖石灰石工程翼肋（腰线双红铜核心交付枢纽）
+def louver(k) = (
+  box(2 * r_helix * (1.0 - 0.24 * sin(pi * (k + 0.5) / n_louvers)) - 0.12, 0.16, 0.034)
+    | bevel(vertical, 0.028, segs=2)
+    | rot(0, 0, twist_deg * (k + 0.5) / n_louvers)
+    | move(0, 0, ((k + 0.5) / n_louvers - 0.5) * h_span)
+    | rot(tilt_deg, -10, 0)
+)
+
+l00 = louver(0)  | mat("lk_lv_00", color=(0.90, 0.87, 0.82), metallic=0.14, roughness=0.34)
+l01 = louver(1)  | mat("lk_lv_01", color=(0.90, 0.87, 0.82), metallic=0.14, roughness=0.34)
+l02 = louver(2)  | mat("lk_lv_02", color=(0.90, 0.87, 0.82), metallic=0.14, roughness=0.34)
+l03 = louver(3)  | mat("lk_lv_03", color=(0.90, 0.87, 0.82), metallic=0.14, roughness=0.34)
+l04 = louver(4)  | mat("lk_lv_04", color=(0.90, 0.87, 0.82), metallic=0.14, roughness=0.34)
+l05 = louver(5)  | mat("lk_lv_05", color=(0.90, 0.87, 0.82), metallic=0.14, roughness=0.34)
+l06 = louver(6)  | mat("lk_lv_06", color=(0.90, 0.87, 0.82), metallic=0.14, roughness=0.34)
+l07 = louver(7)  | mat("lk_lv_07", color=(0.90, 0.87, 0.82), metallic=0.14, roughness=0.34)
+l08 = louver(8)  | mat("lk_lv_08", color=(0.86, 0.44, 0.24), metallic=0.92, roughness=0.18)
+l09 = louver(9)  | mat("lk_lv_09", color=(0.86, 0.44, 0.24), metallic=0.92, roughness=0.18)
+l10 = louver(10) | mat("lk_lv_10", color=(0.90, 0.87, 0.82), metallic=0.14, roughness=0.34)
+l11 = louver(11) | mat("lk_lv_11", color=(0.90, 0.87, 0.82), metallic=0.14, roughness=0.34)
+l12 = louver(12) | mat("lk_lv_12", color=(0.90, 0.87, 0.82), metallic=0.14, roughness=0.34)
+l13 = louver(13) | mat("lk_lv_13", color=(0.90, 0.87, 0.82), metallic=0.14, roughness=0.34)
+l14 = louver(14) | mat("lk_lv_14", color=(0.90, 0.87, 0.82), metallic=0.14, roughness=0.34)
+l15 = louver(15) | mat("lk_lv_15", color=(0.90, 0.87, 0.82), metallic=0.14, roughness=0.34)
+l16 = louver(16) | mat("lk_lv_16", color=(0.90, 0.87, 0.82), metallic=0.14, roughness=0.34)
+l17 = louver(17) | mat("lk_lv_17", color=(0.90, 0.87, 0.82), metallic=0.14, roughness=0.34)
+
+# 香槟黄铜精密边界基准环（对应 #DFB27C 站内主题金）
+datum_ring = pipe(1.38, 1.32, 0.044, segs=72)
+  | bevel(outer_rim, 0.01, segs=1)
+  | rot(-32, 24, 0)
+  | mat("lowkii_champagne_ring", color=(0.87, 0.70, 0.49), metallic=0.94, roughness=0.18)`,
+  },
+  {
+    id: "lowkii-act4b-smartnib",
+    name: "Act4B · 知墨三层五轨",
+    category: "简历",
+    ops: "5-bus · glass · 3-sites",
+    summary: "适配 Act 4B（三层承重，共用五大底座）：L1 精准 5 条底座铜总线（含笔尖数据中脊）× L2 蓝灰多租户玻璃窗 × L3 三端独立芯片晶粒",
+    unit: "m",
+    params: [
+      { key: "gap", label: "三层悬浮间距", unit: "m", min: 0.24, max: 0.92, step: 0.04, defaultValue: 0.48 },
+      { key: "w", label: "晶圆边长", unit: "m", min: 2.20, max: 3.00, step: 0.08, defaultValue: 2.64 },
+    ],
+    code: `units("m")
+gap = 0.48
+w = 2.64
+h = 0.090
+
+# L1 五大共享底座（用户·支付·笔尖数据·SSO·创作网关）：深墨黑曜石精准铣出 5 条总线凹槽
+l1_bedrock = box(w, w, h, z0=0)
+  | bevel(vertical, 0.34, segs=6)
+  | bevel(top_rim, 0.018, segs=2)
+  | cut(box(0.20, 1.78, 0.056), at=[(-0.76 + i * 0.38, 0, h - 0.024) for i in range(5)])
+  | mat("sn_l1_obsidian", color=(0.10, 0.11, 0.14), metallic=0.80, roughness=0.22)
+
+# 5 条独立命名的共享底座总线（bus_data 为第 5 站「笔尖数据」独立站兼中台）
+bus_user    = box(0.14, 1.70, 0.040, z0=h - 0.048) | bevel(top_rim, 0.010, segs=2) | move(-0.76, 0, 0) | mat("bus_1", color=(0.86, 0.45, 0.25), metallic=0.92, roughness=0.18)
+bus_pay     = box(0.14, 1.70, 0.040, z0=h - 0.048) | bevel(top_rim, 0.010, segs=2) | move(-0.38, 0, 0) | mat("bus_2", color=(0.86, 0.45, 0.25), metallic=0.92, roughness=0.18)
+bus_data    = box(0.15, 1.74, 0.052, z0=h - 0.048) | bevel(top_rim, 0.012, segs=2) | move( 0.00, 0, 0) | mat("bus_3_core", color=(0.92, 0.52, 0.28), metallic=0.95, roughness=0.14, emissive=(0.80, 0.34, 0.12), emissive_strength=0.24)
+bus_sso     = box(0.14, 1.70, 0.040, z0=h - 0.048) | bevel(top_rim, 0.010, segs=2) | move( 0.38, 0, 0) | mat("bus_4", color=(0.86, 0.45, 0.25), metallic=0.92, roughness=0.18)
+bus_gateway = box(0.14, 1.70, 0.040, z0=h - 0.048) | bevel(top_rim, 0.010, segs=2) | move( 0.76, 0, 0) | mat("bus_5", color=(0.86, 0.45, 0.25), metallic=0.92, roughness=0.18)
+
+# L2 应用商城·多租户中心（aiawaken.com）：超薄冰蓝磨砂玻璃 + businessId 黄铜隔离视窗
+z2 = h + gap
+l2_tenant = box(w * 0.94, w * 0.94, h * 0.80, z0=z2)
+  | bevel(vertical, 0.30, segs=6)
+  | bevel(top_rim, 0.015, segs=2)
+  | cut(box(1.04, 1.04, 0.24) | bevel(vertical, 0.18, segs=4), at=(0, 0, z2 + h * 0.40))
+  | mat("sn_l2_glass", color=(0.64, 0.75, 0.87), metallic=0.08, roughness=0.14, alpha=0.48, transmission=0.56, ior=1.46)
+
+l2_portal_bezel = box(1.02, 1.02, h * 0.92, z0=z2 - 0.005)
+  | bevel(vertical, 0.18, segs=4)
+  | cut(box(0.90, 0.90, 0.26) | bevel(vertical, 0.14, segs=4), at=(0, 0, z2 + h * 0.40))
+  | mat("sn_l2_brass", color=(0.87, 0.70, 0.49), metallic=0.92, roughness=0.18)
+
+# L3 前台三端（智能笔尖 · 超级图图 · 觉醒学院）：暖白陶瓷晶圆 + 3 枚差异化独立站晶粒
+z3 = (h + gap) * 2
+l3_deck = box(w * 0.88, w * 0.88, h * 0.84, z0=z3)
+  | bevel(vertical, 0.28, segs=6)
+  | bevel(top_rim, 0.016, segs=2)
+  | mat("sn_l3_ceramic", color=(0.94, 0.92, 0.89), metallic=0.05, roughness=0.30)
+
+# 智能笔尖（主营收 20W+/月：赤陶红铜凹槽晶粒）
+site_nib = box(0.92, 0.64, 0.058, z0=z3 + h * 0.84)
+  | bevel(vertical, 0.09, segs=3)
+  | bevel(top_rim, 0.012, segs=2)
+  | cut(box(0.56, 0.08, 0.032), at=(0, 0, z3 + h * 0.84 + 0.052))
+  | move(-0.34, -0.34, 0)
+  | mat("sn_site_nib", color=(0.82, 0.36, 0.20), metallic=0.76, roughness=0.24)
+
+# 超级图图（AI 作图：深墨光学圆孔晶粒）
+site_tutu = box(0.68, 0.64, 0.052, z0=z3 + h * 0.84)
+  | bevel(vertical, 0.09, segs=3)
+  | bevel(top_rim, 0.012, segs=2)
+  | cut(cyl(0.15, 0.06, segs=28), at=(0, 0, z3 + h * 0.84 + 0.044))
+  | move(0.52, -0.34, 0)
+  | mat("sn_site_tutu", color=(0.14, 0.18, 0.25), metallic=0.74, roughness=0.24)
+
+# 觉醒学院（学习中心：暖石灰长条晶粒）
+site_academy = box(1.52, 0.44, 0.044, z0=z3 + h * 0.84)
+  | bevel(vertical, 0.08, segs=3)
+  | bevel(top_rim, 0.010, segs=2)
+  | move(0.06, 0.46, 0)
+  | mat("sn_site_academy", color=(0.80, 0.77, 0.72), metallic=0.14, roughness=0.34)`,
+  },
+  {
+    id: "lowkii-act5a-octacore",
+    name: "Act5A · 八轨直纹核阵",
+    category: "简历",
+    ops: "8+8 ruled · loft core",
+    summary: "适配 Act 5A（Go DDD 8 服务集群 & 8 大核心工程能力转轮）：8 根亮银业务服务杆 + 8 根暗钛链路杆编织沙漏，束腰悬停八棱红铜调度核",
+    unit: "m",
+    params: [
+      { key: "twist_deg", label: "八轨交织扭角", unit: "°", min: 56, max: 144, step: 8, defaultValue: 112 },
+      { key: "h_tot", label: "核阵高度", unit: "m", min: 1.80, max: 3.00, step: 0.10, defaultValue: 2.40 },
+    ],
+    code: `units("m")
+r_ring = 0.94
+h_tot = 2.40
+twist_deg = 112
+twist_rad = twist_deg * pi / 180
+n_srv = 8
+
+# 上下深墨黑曜石协议边界环
+ring_bot = pipe(r_ring + 0.045, r_ring - 0.14, 0.072, segs=64, z0=-h_tot / 2)
+  | bevel(outer_rim, 0.016, segs=2)
+  | mat("octa_ring_bot", color=(0.12, 0.13, 0.15), metallic=0.90, roughness=0.18)
+
+ring_top = pipe(r_ring + 0.045, r_ring - 0.14, 0.072, segs=64, z0=h_tot / 2 - 0.072)
+  | bevel(outer_rim, 0.016, segs=2)
+  | mat("octa_ring_top", color=(0.12, 0.13, 0.15), metallic=0.90, roughness=0.18)
+
+# 精准 8 根顺时针亮银钛杆（Go DDD 8 服务 / 8 项核心能力）+ 8 根逆时针暗钛回流链路
+def srv_cw(k) = tube([
+  (r_ring * cos(2 * pi * k / n_srv), r_ring * sin(2 * pi * k / n_srv), -h_tot / 2 + 0.10),
+  (r_ring * cos(2 * pi * k / n_srv + twist_rad), r_ring * sin(2 * pi * k / n_srv + twist_rad), h_tot / 2 - 0.10)
+], r=0.028)
+
+def srv_ccw(k) = tube([
+  ((r_ring - 0.10) * cos(2 * pi * k / n_srv), (r_ring - 0.10) * sin(2 * pi * k / n_srv), -h_tot / 2 + 0.10),
+  ((r_ring - 0.10) * cos(2 * pi * k / n_srv - twist_rad), (r_ring - 0.10) * sin(2 * pi * k / n_srv - twist_rad), h_tot / 2 - 0.10)
+], r=0.022)
+
+s0 = srv_cw(0) | mat("srv_0", color=(0.82, 0.84, 0.88), metallic=0.93, roughness=0.16)
+s1 = srv_cw(1) | mat("srv_1", color=(0.82, 0.84, 0.88), metallic=0.93, roughness=0.16)
+s2 = srv_cw(2) | mat("srv_2", color=(0.82, 0.84, 0.88), metallic=0.93, roughness=0.16)
+s3 = srv_cw(3) | mat("srv_3", color=(0.82, 0.84, 0.88), metallic=0.93, roughness=0.16)
+s4 = srv_cw(4) | mat("srv_4", color=(0.82, 0.84, 0.88), metallic=0.93, roughness=0.16)
+s5 = srv_cw(5) | mat("srv_5", color=(0.82, 0.84, 0.88), metallic=0.93, roughness=0.16)
+s6 = srv_cw(6) | mat("srv_6", color=(0.82, 0.84, 0.88), metallic=0.93, roughness=0.16)
+s7 = srv_cw(7) | mat("srv_7", color=(0.92, 0.50, 0.28), metallic=0.95, roughness=0.14)
+
+b0 = srv_ccw(0) | mat("bus_0", color=(0.24, 0.25, 0.28), metallic=0.88, roughness=0.22)
+b1 = srv_ccw(1) | mat("bus_1", color=(0.24, 0.25, 0.28), metallic=0.88, roughness=0.22)
+b2 = srv_ccw(2) | mat("bus_2", color=(0.24, 0.25, 0.28), metallic=0.88, roughness=0.22)
+b3 = srv_ccw(3) | mat("bus_3", color=(0.24, 0.25, 0.28), metallic=0.88, roughness=0.22)
+b4 = srv_ccw(4) | mat("bus_4", color=(0.24, 0.25, 0.28), metallic=0.88, roughness=0.22)
+b5 = srv_ccw(5) | mat("bus_5", color=(0.24, 0.25, 0.28), metallic=0.88, roughness=0.22)
+b6 = srv_ccw(6) | mat("bus_6", color=(0.24, 0.25, 0.28), metallic=0.88, roughness=0.22)
+b7 = srv_ccw(7) | mat("bus_7", color=(0.24, 0.25, 0.28), metallic=0.88, roughness=0.22)
+
+# 中央八棱红铜调度核心（Consul / Gateway 统一调度枢纽）与束腰光环
+def oct2d(r) = [(r * cos(2 * pi * i / 8), r * sin(2 * pi * i / 8)) for i in range(8)]
+gateway_core = loft([
+  (-0.34, oct2d(0.06)),
+  (-0.14, oct2d(0.24)),
+  ( 0.00, oct2d(0.28)),
+  ( 0.14, oct2d(0.24)),
+  ( 0.34, oct2d(0.06))
+])
+  | mat("gateway_copper_core", color=(0.92, 0.50, 0.28), metallic=0.95, roughness=0.14, emissive=(0.84, 0.34, 0.12), emissive_strength=0.34)
+
+waist_r = (r_ring - 0.10) * cos(twist_rad / 2) - 0.08
+waist_halo = pipe(waist_r, waist_r - 0.048, 0.048, segs=64, z0=-0.024)
+  | bevel(outer_rim, 0.010, segs=1)
+  | mat("gateway_waist_halo", color=(0.87, 0.70, 0.49), metallic=0.94, roughness=0.18)`,
+  },
+  {
+    id: "lowkii-act2-triad",
+    name: "Act2 · 边界三碑雕塑",
+    category: "简历",
+    ops: "triad · grooves · frame",
+    summary: "适配 Act 2（三块核心实绩 × 在权限、成本与运维边界内）：三座微槽玄武岩/石灰石方碑立于暗台，外环一道悬空拉丝红铜秩序边界框",
+    unit: "m",
+    params: [
+      { key: "frame_tilt", label: "红铜边界框倾角", unit: "°", min: -24, max: 28, step: 2, defaultValue: 14 },
+    ],
+    code: `units("m")
+frame_tilt = 14
+
+# 三座错落耸立的微倒角水平刻槽方碑（01 FDE 团队 / 02 标杆客户主碑 / 03 全栈自研）
+pillar_01 = box(0.46, 0.46, 1.38, z0=0)
+  | bevel(all, 0.026, segs=2)
+  | cut(box(0.52, 0.05, 0.020), at=[(0, -0.23, 0.36 + i * 0.22) for i in range(4)])
+  | cut(box(0.52, 0.05, 0.020), at=[(0,  0.23, 0.36 + i * 0.22) for i in range(4)])
+  | move(-0.78, 0.22, 0)
+  | mat("pillar_fde", color=(0.15, 0.14, 0.13), metallic=0.74, roughness=0.24)
+
+pillar_02 = box(0.54, 0.54, 2.24, z0=0)
+  | bevel(all, 0.028, segs=2)
+  | cut(box(0.60, 0.055, 0.022), at=[(0, -0.27, 0.42 + i * 0.26) for i in range(6)])
+  | cut(box(0.60, 0.055, 0.022), at=[(0,  0.27, 0.42 + i * 0.26) for i in range(6)])
+  | move(0.02, -0.10, 0)
+  | mat("pillar_clients", color=(0.88, 0.85, 0.80), metallic=0.12, roughness=0.38)
+
+pillar_02_crown = box(0.42, 0.42, 0.048, z0=2.24)
+  | bevel(top_rim, 0.012, segs=2)
+  | move(0.02, -0.10, 0)
+  | mat("pillar_crown_copper", color=(0.90, 0.48, 0.26), metallic=0.95, roughness=0.14, emissive=(0.82, 0.34, 0.12), emissive_strength=0.28)
+
+pillar_03 = box(0.48, 0.48, 1.76, z0=0)
+  | bevel(all, 0.026, segs=2)
+  | cut(box(0.54, 0.05, 0.020), at=[(0, -0.24, 0.38 + i * 0.24) for i in range(5)])
+  | cut(box(0.54, 0.05, 0.020), at=[(0,  0.24, 0.38 + i * 0.24) for i in range(5)])
+  | move(0.80, 0.18, 0)
+  | mat("pillar_builder", color=(0.22, 0.21, 0.20), metallic=0.78, roughness=0.22)
+
+plinth = box(2.58, 1.54, 0.10, z0=-0.10)
+  | bevel(vertical, 0.12, segs=3)
+  | bevel(top_rim, 0.02, segs=2)
+  | mat("triad_plinth", color=(0.10, 0.10, 0.11), metallic=0.84, roughness=0.14)
+
+# 悬空环绕三碑的拉丝红铜秩序边界框（权限 · 成本 · 运维红线）
+boundary_frame = box(2.42, 1.38, 0.064)
+  | bevel(vertical, 0.10, segs=3)
+  | cut(box(2.26, 1.22, 0.16) | bevel(vertical, 0.06, segs=3))
+  | rot(frame_tilt, -8, 0)
+  | move(0, 0.04, 1.18)
+  | mat("boundary_copper_frame", color=(0.90, 0.48, 0.26), metallic=0.95, roughness=0.15, emissive=(0.76, 0.32, 0.12), emissive_strength=0.22)`,
+  },
+  {
     id: "spiral-stairwell",
     name: "黄金涡旋悬梯",
     category: "简历",
