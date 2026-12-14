@@ -434,7 +434,7 @@ export default function App() {
                             key={cat}
                             type="button"
                             onClick={() => setCategory(cat)}
-                            className="rounded px-1.5 py-0.5 text-[11.5px] font-medium transition-colors"
+                            className="whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] font-medium transition-colors"
                             style={{
                               background:
                                 category === cat ? "var(--qp-ink)" : "transparent",
@@ -445,8 +445,8 @@ export default function App() {
                           </button>
                         ))}
                       </div>
-                      <span className="font-mono-qp text-[11px] text-[#94a3b8]">
-                        {filteredPresets.length}/{MODEL_PRESETS.length}
+                      <span className="font-mono-qp shrink-0 text-[10.5px] text-[#94a3b8]">
+                        {filteredPresets.length}
                       </span>
                     </div>
                   </div>
