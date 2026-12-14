@@ -23,6 +23,233 @@ export interface ModelPreset {
 
 export const MODEL_PRESETS: ModelPreset[] = [
   {
+    id: "trefoil-knot",
+    name: "三叶拓扑流环",
+    category: "简历",
+    ops: "trefoil · sweep · twist",
+    summary: "莫比乌斯环进阶（对标 Olafur Eliasson 空间闭环）：数学 (2,3) 三叶结黑钛宽带三度空间穿行，内轨伴随红铜细丝",
+    unit: "m",
+    params: [
+      { key: "twist_deg", label: "带面扭转角", unit: "°", min: 180, max: 900, step: 90, defaultValue: 540 },
+      { key: "scale_k", label: "拓扑展宽系数", unit: "×", min: 0.48, max: 0.82, step: 0.04, defaultValue: 0.64 },
+    ],
+    code: `units("m")
+scale_k = 0.64
+twist_deg = 540
+segs = 144
+
+# 数学 (2,3) 三叶结空间闭曲线（三维交错穿行且永不自交）
+def knot_pt(i, n, r_off) = (
+  scale_k * (2.0 + (0.90 + r_off) * cos(3 * 2 * pi * i / n)) * cos(2 * 2 * pi * i / n),
+  scale_k * (2.0 + (0.90 + r_off) * cos(3 * 2 * pi * i / n)) * sin(2 * 2 * pi * i / n),
+  scale_k * (1.02 + r_off) * sin(3 * 2 * pi * i / n)
+)
+
+path_main = [knot_pt(i, segs, 0.0) for i in range(segs)]
+path_copper = [knot_pt(i, segs, -0.44) for i in range(segs)]
+
+# 倒角建筑翼型宽带截面
+ribbon_prof = [
+  (-0.22, -0.038), (-0.17, -0.066), (0.17, -0.066), (0.22, -0.038),
+  (0.22, 0.038), (0.17, 0.066), (-0.17, 0.066), (-0.22, 0.038)
+]
+
+trefoil_ribbon = sweep(ribbon_prof, path_main, twist=twist_deg, closed=true)
+  | smooth(angle=50)
+  | rot(28, -18, 0)
+  | mat("satin_gunmetal_titanium", color=(0.24, 0.25, 0.28), metallic=0.92, roughness=0.18)
+
+# 伴随游走的拉丝红铜内轨细丝
+wire_prof = [(0.028 * cos(2 * pi * i / 12), 0.028 * sin(2 * pi * i / 12)) for i in range(12)]
+copper_knot = sweep(wire_prof, path_copper, twist=0, closed=true)
+  | smooth(angle=60)
+  | rot(28, -18, 0)
+  | mat("molten_copper_knot", color=(0.92, 0.50, 0.28), metallic=0.95, roughness=0.14, emissive=(0.82, 0.34, 0.12), emissive_strength=0.28)`,
+  },
+  {
+    id: "double-helix-louver",
+    name: "双螺旋翼肋塔",
+    category: "简历",
+    ops: "helix · sweep · louver",
+    summary: "莫比乌斯 × 参数化肋亭融合（对标 Calatrava 旋转躯干）：黑钛与红铜双螺旋主脊，中间悬跨 22 片渐扭建筑百叶",
+    unit: "m",
+    params: [
+      { key: "twist_deg", label: "双螺旋总扭角", unit: "°", min: 120, max: 360, step: 15, defaultValue: 240 },
+      { key: "r_helix", label: "螺旋半径", unit: "m", min: 0.52, max: 0.96, step: 0.04, defaultValue: 0.72 },
+      { key: "h_span", label: "雕塑总高", unit: "m", min: 1.80, max: 3.20, step: 0.10, defaultValue: 2.60 },
+    ],
+    code: `units("m")
+h_span = 2.60
+r_helix = 0.72
+twist_deg = 240
+n_louvers = 22
+
+# 反相收腰双螺旋连续主脊轨迹
+def helix_path(phase, r, n) = [
+  (
+    r * (1.0 - 0.22 * sin(pi * i / n)) * cos(phase + (twist_deg * pi / 180) * i / n),
+    r * (1.0 - 0.22 * sin(pi * i / n)) * sin(phase + (twist_deg * pi / 180) * i / n),
+    (i / n - 0.5) * h_span
+  )
+  for i in range(n + 1)
+]
+
+rail_prof = [(0.042 * cos(2 * pi * i / 12), 0.042 * sin(2 * pi * i / 12)) for i in range(12)]
+copper_prof = [(0.032 * cos(2 * pi * i / 12), 0.032 * sin(2 * pi * i / 12)) for i in range(12)]
+
+rail_a = sweep(rail_prof, helix_path(0, r_helix, 64), twist=0, closed=false)
+  | smooth(angle=55)
+  | mat("obsidian_spine", color=(0.16, 0.17, 0.19), metallic=0.90, roughness=0.20)
+
+rail_b = sweep(copper_prof, helix_path(pi, r_helix, 64), twist=0, closed=false)
+  | smooth(angle=55)
+  | mat("copper_spine", color=(0.92, 0.50, 0.28), metallic=0.95, roughness=0.14, emissive=(0.80, 0.34, 0.12), emissive_strength=0.24)
+
+# 22 片渐扭倒角建筑百叶肋片（腰线核心肋为拉丝红铜）
+def louver(k) = (
+  box(2 * r_helix * (1.0 - 0.22 * sin(pi * (k + 0.5) / n_louvers)) - 0.11, 0.15, 0.032)
+    | bevel(vertical, 0.025, segs=2)
+    | rot(0, 0, twist_deg * (k + 0.5) / n_louvers)
+    | move(0, 0, ((k + 0.5) / n_louvers - 0.5) * h_span)
+)
+
+l00 = louver(0)  | mat("lv_00", color=(0.86, 0.84, 0.80), metallic=0.24, roughness=0.32)
+l01 = louver(1)  | mat("lv_01", color=(0.86, 0.84, 0.80), metallic=0.24, roughness=0.32)
+l02 = louver(2)  | mat("lv_02", color=(0.86, 0.84, 0.80), metallic=0.24, roughness=0.32)
+l03 = louver(3)  | mat("lv_03", color=(0.86, 0.84, 0.80), metallic=0.24, roughness=0.32)
+l04 = louver(4)  | mat("lv_04", color=(0.86, 0.84, 0.80), metallic=0.24, roughness=0.32)
+l05 = louver(5)  | mat("lv_05", color=(0.86, 0.84, 0.80), metallic=0.24, roughness=0.32)
+l06 = louver(6)  | mat("lv_06", color=(0.86, 0.84, 0.80), metallic=0.24, roughness=0.32)
+l07 = louver(7)  | mat("lv_07", color=(0.86, 0.84, 0.80), metallic=0.24, roughness=0.32)
+l08 = louver(8)  | mat("lv_08", color=(0.86, 0.84, 0.80), metallic=0.24, roughness=0.32)
+l09 = louver(9)  | mat("lv_09", color=(0.86, 0.84, 0.80), metallic=0.24, roughness=0.32)
+l10 = louver(10) | mat("lv_10", color=(0.90, 0.48, 0.26), metallic=0.92, roughness=0.18)
+l11 = louver(11) | mat("lv_11", color=(0.86, 0.84, 0.80), metallic=0.24, roughness=0.32)
+l12 = louver(12) | mat("lv_12", color=(0.86, 0.84, 0.80), metallic=0.24, roughness=0.32)
+l13 = louver(13) | mat("lv_13", color=(0.86, 0.84, 0.80), metallic=0.24, roughness=0.32)
+l14 = louver(14) | mat("lv_14", color=(0.86, 0.84, 0.80), metallic=0.24, roughness=0.32)
+l15 = louver(15) | mat("lv_15", color=(0.86, 0.84, 0.80), metallic=0.24, roughness=0.32)
+l16 = louver(16) | mat("lv_16", color=(0.86, 0.84, 0.80), metallic=0.24, roughness=0.32)
+l17 = louver(17) | mat("lv_17", color=(0.86, 0.84, 0.80), metallic=0.24, roughness=0.32)
+l18 = louver(18) | mat("lv_18", color=(0.86, 0.84, 0.80), metallic=0.24, roughness=0.32)
+l19 = louver(19) | mat("lv_19", color=(0.86, 0.84, 0.80), metallic=0.24, roughness=0.32)
+l20 = louver(20) | mat("lv_20", color=(0.86, 0.84, 0.80), metallic=0.24, roughness=0.32)
+l21 = louver(21) | mat("lv_21", color=(0.86, 0.84, 0.80), metallic=0.24, roughness=0.32)`,
+  },
+  {
+    id: "hyperbolic-pavilion",
+    name: "双曲流线肋拱",
+    category: "简历",
+    ops: "catenary · wave · ribs",
+    summary: "螺旋肋亭进阶（对标 Zaha / Cosmos 参数化双曲展亭）：22 片平滑悬链线双曲拱肋沿 S 形轴线起伏扭摆",
+    unit: "m",
+    params: [
+      { key: "wave_h", label: "双曲拱穹起伏", unit: "m", min: 0.24, max: 0.86, step: 0.06, defaultValue: 0.54 },
+      { key: "span_len", label: "展亭纵深", unit: "m", min: 2.40, max: 4.00, step: 0.20, defaultValue: 3.20 },
+    ],
+    code: `units("m")
+n_ribs = 22
+span_len = 3.20
+wave_h = 0.54
+
+def ox(k, u) = (0.94 + 0.16 * sin(pi * k / (n_ribs - 1))) * cos(pi * (1 - u))
+def oy(k, u) = (1.24 + wave_h * sin(pi * k / (n_ribs - 1))) * sin(pi * (1 - u)) + 0.24 * cos(2 * pi * k / (n_ribs - 1)) * sin(2 * pi * u)
+def ix(k, u) = (0.81 + 0.15 * sin(pi * k / (n_ribs - 1))) * cos(pi * (1 - u))
+def iy(k, u) = (1.09 + wave_h * 0.92 * sin(pi * k / (n_ribs - 1))) * sin(pi * (1 - u)) + 0.20 * cos(2 * pi * k / (n_ribs - 1)) * sin(2 * pi * u)
+
+# 18 点平滑弧线双曲抛物面拱肋
+def arch_rib(k) = (
+  extrude2d([
+    (ox(k, 0.00), 0.0), (ox(k, 0.125), oy(k, 0.125)), (ox(k, 0.25), oy(k, 0.25)),
+    (ox(k, 0.375), oy(k, 0.375)), (ox(k, 0.50), oy(k, 0.50)), (ox(k, 0.625), oy(k, 0.625)),
+    (ox(k, 0.75), oy(k, 0.75)), (ox(k, 0.875), oy(k, 0.875)), (ox(k, 1.00), 0.0),
+    (ix(k, 1.00), 0.0), (ix(k, 0.875), iy(k, 0.875)), (ix(k, 0.75), iy(k, 0.75)),
+    (ix(k, 0.625), iy(k, 0.625)), (ix(k, 0.50), iy(k, 0.50)), (ix(k, 0.375), iy(k, 0.375)),
+    (ix(k, 0.25), iy(k, 0.25)), (ix(k, 0.125), iy(k, 0.125)), (ix(k, 0.00), 0.0)
+  ], -0.020, 0.020)
+    | rot(90, 0, 0)
+    | move(0.26 * sin(2 * pi * k / (n_ribs - 1)), -span_len / 2 + k * span_len / (n_ribs - 1), 0)
+)
+
+r00 = arch_rib(0)  | mat("hrib_00", color=(0.88, 0.85, 0.80), metallic=0.14, roughness=0.34)
+r01 = arch_rib(1)  | mat("hrib_01", color=(0.88, 0.85, 0.80), metallic=0.14, roughness=0.34)
+r02 = arch_rib(2)  | mat("hrib_02", color=(0.88, 0.85, 0.80), metallic=0.14, roughness=0.34)
+r03 = arch_rib(3)  | mat("hrib_03", color=(0.88, 0.85, 0.80), metallic=0.14, roughness=0.34)
+r04 = arch_rib(4)  | mat("hrib_04", color=(0.88, 0.85, 0.80), metallic=0.14, roughness=0.34)
+r05 = arch_rib(5)  | mat("hrib_05", color=(0.88, 0.85, 0.80), metallic=0.14, roughness=0.34)
+r06 = arch_rib(6)  | mat("hrib_06", color=(0.88, 0.85, 0.80), metallic=0.14, roughness=0.34)
+r07 = arch_rib(7)  | mat("hrib_07", color=(0.88, 0.85, 0.80), metallic=0.14, roughness=0.34)
+r08 = arch_rib(8)  | mat("hrib_08", color=(0.88, 0.85, 0.80), metallic=0.14, roughness=0.34)
+r09 = arch_rib(9)  | mat("hrib_09", color=(0.88, 0.85, 0.80), metallic=0.14, roughness=0.34)
+r10 = arch_rib(10) | mat("hrib_10", color=(0.90, 0.48, 0.26), metallic=0.92, roughness=0.18)
+r11 = arch_rib(11) | mat("hrib_11", color=(0.90, 0.48, 0.26), metallic=0.92, roughness=0.18)
+r12 = arch_rib(12) | mat("hrib_12", color=(0.88, 0.85, 0.80), metallic=0.14, roughness=0.34)
+r13 = arch_rib(13) | mat("hrib_13", color=(0.88, 0.85, 0.80), metallic=0.14, roughness=0.34)
+r14 = arch_rib(14) | mat("hrib_14", color=(0.88, 0.85, 0.80), metallic=0.14, roughness=0.34)
+r15 = arch_rib(15) | mat("hrib_15", color=(0.88, 0.85, 0.80), metallic=0.14, roughness=0.34)
+r16 = arch_rib(16) | mat("hrib_16", color=(0.88, 0.85, 0.80), metallic=0.14, roughness=0.34)
+r17 = arch_rib(17) | mat("hrib_17", color=(0.88, 0.85, 0.80), metallic=0.14, roughness=0.34)
+r18 = arch_rib(18) | mat("hrib_18", color=(0.88, 0.85, 0.80), metallic=0.14, roughness=0.34)
+r19 = arch_rib(19) | mat("hrib_19", color=(0.88, 0.85, 0.80), metallic=0.14, roughness=0.34)
+r20 = arch_rib(20) | mat("hrib_20", color=(0.88, 0.85, 0.80), metallic=0.14, roughness=0.34)
+r21 = arch_rib(21) | mat("hrib_21", color=(0.88, 0.85, 0.80), metallic=0.14, roughness=0.34)
+
+plinth = box(2.85, span_len + 0.55, 0.10, z0=-0.10)
+  | bevel(vertical, 0.24, segs=4)
+  | bevel(top_rim, 0.02, segs=2)
+  | mat("mirror_basalt", color=(0.09, 0.09, 0.10), metallic=0.84, roughness=0.14)`,
+  },
+  {
+    id: "kinetic-wings",
+    name: "风动悬翼雕塑",
+    category: "简历",
+    ops: "bezier · taper · twist",
+    summary: "对标 Cosmos / George Rickey 动态金属雕塑：9 片由宽收锋、带扭转曲面张力的银黑钛翼沿红铜细轴扇形展开",
+    unit: "m",
+    params: [
+      { key: "fan_angle", label: "翼片螺旋扇角", unit: "°", min: 14, max: 44, step: 2, defaultValue: 26 },
+      { key: "twist_blade", label: "翼面流体扭角", unit: "°", min: 0, max: 72, step: 6, defaultValue: 34 },
+    ],
+    code: `units("m")
+twist_blade = 34
+fan_angle = 26
+
+# 优雅微拱的贝塞尔悬翼中心线
+def wing_path(scale_l, lift) = bezier([
+  (0.088, 0, 0.0),
+  (0.55 * scale_l, 0.10, 0.14 * lift),
+  (1.25 * scale_l, -0.06, 0.42 * lift),
+  (1.82 * scale_l, 0.04, 0.28 * lift)
+], segs=28)
+
+blade_prof = [(-0.018, -0.13), (0.018, -0.13), (0.018, 0.13), (-0.018, 0.13)]
+
+def make_wing(k, scale_l, lift, z_pos) = (
+  sweep(blade_prof, wing_path(scale_l, lift), scale_end=0.18, twist=twist_blade, closed=false)
+    | smooth(angle=45)
+    | rot(0, 0, k * fan_angle)
+    | move(0, 0, z_pos)
+)
+
+pivot_axis = cyl(0.044, 2.52, segs=24, z0=0)
+  | bevel(top_rim, 0.014, segs=2)
+  | mat("copper_pivot", color=(0.92, 0.50, 0.28), metallic=0.95, roughness=0.14)
+
+base_disc = cyl(0.56, 0.09, segs=48, z0=-0.09)
+  | bevel(top_rim, 0.02, segs=2)
+  | mat("obsidian_disc", color=(0.11, 0.11, 0.12), metallic=0.72, roughness=0.24)
+
+w0 = make_wing(0, 0.78, 0.70, 0.42) | mat("wing_0", color=(0.76, 0.78, 0.82), metallic=0.92, roughness=0.18)
+w1 = make_wing(1, 0.90, 0.85, 0.66) | mat("wing_1", color=(0.20, 0.21, 0.23), metallic=0.88, roughness=0.22)
+w2 = make_wing(2, 1.00, 1.00, 0.90) | mat("wing_2", color=(0.76, 0.78, 0.82), metallic=0.92, roughness=0.18)
+w3 = make_wing(3, 1.08, 1.12, 1.14) | mat("wing_3", color=(0.20, 0.21, 0.23), metallic=0.88, roughness=0.22)
+w4 = make_wing(4, 1.12, 1.18, 1.38) | mat("wing_4", color=(0.90, 0.48, 0.26), metallic=0.94, roughness=0.16)
+w5 = make_wing(5, 1.06, 1.10, 1.62) | mat("wing_5", color=(0.20, 0.21, 0.23), metallic=0.88, roughness=0.22)
+w6 = make_wing(6, 0.96, 0.95, 1.86) | mat("wing_6", color=(0.76, 0.78, 0.82), metallic=0.92, roughness=0.18)
+w7 = make_wing(7, 0.84, 0.80, 2.10) | mat("wing_7", color=(0.20, 0.21, 0.23), metallic=0.88, roughness=0.22)
+w8 = make_wing(8, 0.70, 0.65, 2.34) | mat("wing_8", color=(0.76, 0.78, 0.82), metallic=0.92, roughness=0.18)`,
+  },
+  {
     id: "vortex-torus",
     name: "液态银漩涡环",
     category: "简历",
