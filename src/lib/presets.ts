@@ -23,6 +23,191 @@ export interface ModelPreset {
 
 export const MODEL_PRESETS: ModelPreset[] = [
   {
+    id: "vortex-torus",
+    name: "液态银漩涡环",
+    category: "简历",
+    ops: "sweep · fluted · twist · smooth",
+    summary: "艺术参考（Cosmos 极简雕塑）：10 瓣波浪星形截面沿 3D 环轨扭转 720° 生成的液态钛银漩涡雕塑",
+    unit: "m",
+    params: [
+      { key: "twist_deg", label: "螺旋扭转角", unit: "°", min: 360, max: 1080, step: 90, defaultValue: 720 },
+      { key: "flute_amp", label: "金属脊线深度", unit: "m", min: 0.05, max: 0.18, step: 0.01, defaultValue: 0.12 },
+      { key: "R", label: "环体主半径", unit: "m", min: 0.96, max: 1.50, step: 0.04, defaultValue: 1.22 },
+    ],
+    code: `units("m")
+R = 1.22
+r_base = 0.42
+flutes = 10
+flute_amp = 0.12
+twist_deg = 720
+segs = 128
+
+# 10 瓣波浪脊线截面（80 采样点确保液态金属高光连续顺滑）
+profile = [
+  (
+    (r_base + flute_amp * cos(flutes * 2 * pi * i / 80)) * cos(2 * pi * i / 80),
+    (r_base + flute_amp * cos(flutes * 2 * pi * i / 80)) * sin(2 * pi * i / 80)
+  )
+  for i in range(80)
+]
+
+path = [
+  (R * cos(2 * pi * i / segs), R * sin(2 * pi * i / segs), 0.08 * sin(4 * pi * i / segs))
+  for i in range(segs)
+]
+
+# 液态铬银 / 拉丝钛金属连续漩涡环
+vortex = sweep(profile, path, twist=twist_deg, closed=true)
+  | smooth(angle=55)
+  | rot(42, -16, 0)
+  | mat("liquid_chrome_titanium", color=(0.76, 0.78, 0.82), metallic=0.95, roughness=0.14)`,
+  },
+  {
+    id: "oculus-pavilion",
+    name: "圆窗建筑庭院",
+    category: "简历",
+    ops: "cut · pipe · arch · monolith",
+    summary: "艺术参考（Cosmos 空间建筑雕塑 · 安藤忠雄语汇）：巨型圆洞石墙穿插拱门圆筒庭院，焦点悬停一枚暖铜日球",
+    unit: "m",
+    params: [
+      { key: "oculus_r", label: "圆窗洞口半径", unit: "m", min: 0.68, max: 1.02, step: 0.04, defaultValue: 0.90 },
+      { key: "rotunda_r", label: "圆筒庭院半径", unit: "m", min: 0.68, max: 0.98, step: 0.04, defaultValue: 0.86 },
+      { key: "wall_t", label: "主墙厚度", unit: "m", min: 0.12, max: 0.28, step: 0.02, defaultValue: 0.18 },
+    ],
+    code: `units("m")
+wall_t = 0.18
+oculus_r = 0.90
+rotunda_r = 0.86
+
+_arch_door = box(0.62, 0.90, 0.70, z0=0)
+  | add(cyl(0.31, 0.90, segs=32, axis=y) | move(0, 0, 0.70))
+
+_wall = box(2.55, wall_t, 2.35, z0=0)
+  | bevel(all, 0.018, segs=2)
+  | cut(cyl(oculus_r, wall_t + 0.4, segs=64, axis=y), at=(0.30, 0, 1.18))
+
+_rotunda = pipe(rotunda_r, rotunda_r - 0.15, 1.46, segs=56, z0=0)
+  | bevel(top_rim, 0.015, segs=1)
+  | move(-0.62, -0.58, 0)
+  | cut(_arch_door | move(-0.62, -1.38, 0))
+
+# 清水石灰石一体浇筑空间建筑雕塑
+pavilion = _wall | add(_rotunda)
+  | mat("architectural_travertine", color=(0.86, 0.84, 0.80), metallic=0.04, roughness=0.56)
+
+# 深墨玄武岩基台
+plinth = box(3.30, 2.60, 0.14, z0=-0.14)
+  | bevel(top_rim, 0.02, segs=2)
+  | move(-0.10, -0.28, 0)
+  | mat("basalt_plinth", color=(0.12, 0.12, 0.13), metallic=0.38, roughness=0.38)
+
+# 悬停在圆窗黄金焦点上的拉丝红铜日球
+sun_orb = sphere(0.24)
+  | smooth(angle=60)
+  | move(0.56, 0.0, 1.18)
+  | mat("copper_sun", color=(0.90, 0.50, 0.28), metallic=0.95, roughness=0.14, emissive=(0.76, 0.32, 0.12), emissive_strength=0.22)`,
+  },
+  {
+    id: "parametric-ribs",
+    name: "参数化螺旋肋亭",
+    category: "简历",
+    ops: "extrude2d · spiral · rhythm",
+    summary: "艺术参考（Cosmos 参数化建筑）：24 片沿螺旋轨渐变起伏的翼形门拱肋片，落在黑曜石镜面圆台上",
+    unit: "m",
+    params: [
+      { key: "spread_deg", label: "螺旋展开弧度", unit: "°", min: 160, max: 320, step: 15, defaultValue: 275 },
+      { key: "r_arc", label: "螺旋半径系数", unit: "m", min: 0.90, max: 1.45, step: 0.05, defaultValue: 1.18 },
+    ],
+    code: `units("m")
+n_ribs = 24
+r_arc = 1.18
+spread_deg = 275
+
+# 参数化悬翼门拱肋片（随序号沿正弦包络渐变高度与跨度）
+def wing_rib(k) = (
+  extrude2d([
+    (0.0, 0.0),
+    (0.0, 0.84 + 0.72 * sin(pi * k / (n_ribs - 1))),
+    (0.86 + 0.34 * sin(pi * k / (n_ribs - 1)), 0.96 + 0.88 * sin(pi * k / (n_ribs - 1))),
+    (0.86 + 0.34 * sin(pi * k / (n_ribs - 1)), 0.0),
+    (0.74 + 0.34 * sin(pi * k / (n_ribs - 1)), 0.0),
+    (0.74 + 0.34 * sin(pi * k / (n_ribs - 1)), 0.80 + 0.74 * sin(pi * k / (n_ribs - 1))),
+    (0.12, 0.70 + 0.62 * sin(pi * k / (n_ribs - 1))),
+    (0.12, 0.0)
+  ], -0.024, 0.024)
+    | rot(90, 0, 0)
+    | move(r_arc * (0.45 + 0.45 * k / (n_ribs - 1)), 0, 0)
+    | rot(0, 0, k * spread_deg / (n_ribs - 1))
+)
+
+r00 = wing_rib(0)  | mat("rib_00", color=(0.88, 0.85, 0.80), metallic=0.14, roughness=0.36)
+r01 = wing_rib(1)  | mat("rib_01", color=(0.88, 0.85, 0.80), metallic=0.14, roughness=0.36)
+r02 = wing_rib(2)  | mat("rib_02", color=(0.88, 0.85, 0.80), metallic=0.14, roughness=0.36)
+r03 = wing_rib(3)  | mat("rib_03", color=(0.88, 0.85, 0.80), metallic=0.14, roughness=0.36)
+r04 = wing_rib(4)  | mat("rib_04", color=(0.88, 0.85, 0.80), metallic=0.14, roughness=0.36)
+r05 = wing_rib(5)  | mat("rib_05", color=(0.88, 0.85, 0.80), metallic=0.14, roughness=0.36)
+r06 = wing_rib(6)  | mat("rib_06", color=(0.88, 0.85, 0.80), metallic=0.14, roughness=0.36)
+r07 = wing_rib(7)  | mat("rib_07", color=(0.88, 0.85, 0.80), metallic=0.14, roughness=0.36)
+r08 = wing_rib(8)  | mat("rib_08", color=(0.88, 0.85, 0.80), metallic=0.14, roughness=0.36)
+r09 = wing_rib(9)  | mat("rib_09", color=(0.88, 0.85, 0.80), metallic=0.14, roughness=0.36)
+r10 = wing_rib(10) | mat("rib_10", color=(0.88, 0.85, 0.80), metallic=0.14, roughness=0.36)
+r11 = wing_rib(11) | mat("rib_11", color=(0.88, 0.85, 0.80), metallic=0.14, roughness=0.36)
+r12 = wing_rib(12) | mat("rib_12", color=(0.90, 0.48, 0.26), metallic=0.92, roughness=0.18)
+r13 = wing_rib(13) | mat("rib_13", color=(0.88, 0.85, 0.80), metallic=0.14, roughness=0.36)
+r14 = wing_rib(14) | mat("rib_14", color=(0.88, 0.85, 0.80), metallic=0.14, roughness=0.36)
+r15 = wing_rib(15) | mat("rib_15", color=(0.88, 0.85, 0.80), metallic=0.14, roughness=0.36)
+r16 = wing_rib(16) | mat("rib_16", color=(0.88, 0.85, 0.80), metallic=0.14, roughness=0.36)
+r17 = wing_rib(17) | mat("rib_17", color=(0.88, 0.85, 0.80), metallic=0.14, roughness=0.36)
+r18 = wing_rib(18) | mat("rib_18", color=(0.88, 0.85, 0.80), metallic=0.14, roughness=0.36)
+r19 = wing_rib(19) | mat("rib_19", color=(0.88, 0.85, 0.80), metallic=0.14, roughness=0.36)
+r20 = wing_rib(20) | mat("rib_20", color=(0.88, 0.85, 0.80), metallic=0.14, roughness=0.36)
+r21 = wing_rib(21) | mat("rib_21", color=(0.88, 0.85, 0.80), metallic=0.14, roughness=0.36)
+r22 = wing_rib(22) | mat("rib_22", color=(0.88, 0.85, 0.80), metallic=0.14, roughness=0.36)
+r23 = wing_rib(23) | mat("rib_23", color=(0.88, 0.85, 0.80), metallic=0.14, roughness=0.36)
+
+# 黑曜石镜面基台
+mirror_base = cyl(2.35, 0.08, segs=72, z0=-0.08)
+  | bevel(top_rim, 0.02, segs=2)
+  | mat("mirror_obsidian", color=(0.09, 0.09, 0.10), metallic=0.88, roughness=0.12)`,
+  },
+  {
+    id: "equilibrium-ribbon",
+    name: "悬臂平衡丝带",
+    category: "简历",
+    ops: "bezier · sweep · sphere",
+    summary: "艺术参考（Cosmos 极简平衡雕塑）：一条贝塞尔曲线扫掠的超薄金属悬臂薄带，弧底稳稳托住一颗镜面暖铜球",
+    unit: "m",
+    params: [
+      { key: "ribbon_h", label: "悬臂垂落高度", unit: "m", min: 1.60, max: 2.90, step: 0.10, defaultValue: 2.35 },
+      { key: "sphere_r", label: "铜球半径", unit: "m", min: 0.24, max: 0.42, step: 0.02, defaultValue: 0.34 },
+    ],
+    code: `units("m")
+sphere_r = 0.34
+ribbon_h = 2.35
+
+# J 形高阶贝塞尔悬臂轨迹
+spine = bezier([
+  (-0.55, 0, ribbon_h),
+  (-0.55, 0, 0.55),
+  (-0.48, 0, -0.35),
+  (0.32, 0, -0.22),
+  (0.92, 0, 0.42)
+], segs=64)
+
+sheet_prof = [(-0.46, -0.024), (0.46, -0.024), (0.46, 0.024), (-0.46, 0.024)]
+
+# 拉丝银钛薄带（末端收窄）
+ribbon = sweep(sheet_prof, spine, scale_end=0.82, twist=0, closed=false)
+  | smooth(angle=45)
+  | mat("brushed_titanium_ribbon", color=(0.78, 0.79, 0.82), metallic=0.88, roughness=0.22)
+
+# 切点轻触平衡的镜面红铜球
+poised_orb = sphere(sphere_r)
+  | smooth(angle=60)
+  | move(0.14, 0, 0.36)
+  | mat("mirror_copper_orb", color=(0.92, 0.52, 0.28), metallic=0.96, roughness=0.10, emissive=(0.65, 0.26, 0.10), emissive_strength=0.16)`,
+  },
+  {
     id: "mobius-sculpture",
     name: "莫比乌斯钛金环",
     category: "简历",
