@@ -23,6 +23,267 @@ export interface ModelPreset {
 
 export const MODEL_PRESETS: ModelPreset[] = [
   {
+    id: "spiral-stairwell",
+    name: "黄金涡旋悬梯",
+    category: "简历",
+    ops: "sweep · spiral · treads",
+    summary: "双螺旋翼肋塔的建筑诗学升级：无中柱 26 级悬臂暖石踏步，外裹黑曜石连续流线护壁，内嵌红铜斐波那契扶手（俯视呈完美涡旋天井）",
+    unit: "m",
+    params: [
+      { key: "turns_deg", label: "螺旋盘升角度", unit: "°", min: 210, max: 420, step: 15, defaultValue: 320 },
+      { key: "h_tot", label: "悬梯总高", unit: "m", min: 1.80, max: 3.30, step: 0.15, defaultValue: 2.65 },
+      { key: "r_outer", label: "外环半径", unit: "m", min: 1.12, max: 1.48, step: 0.04, defaultValue: 1.28 },
+    ],
+    code: `units("m")
+n_steps = 26
+h_tot = 2.65
+turns_deg = 320
+r_inner = 0.36
+r_outer = 1.28
+
+# 连续扭转的哑光黑曜石外护壁带
+outer_path = [
+  (
+    (r_outer - 0.14 * i / 72) * cos((turns_deg * pi / 180) * i / 72),
+    (r_outer - 0.14 * i / 72) * sin((turns_deg * pi / 180) * i / 72),
+    (i / 72 - 0.5) * h_tot + 0.18
+  )
+  for i in range(73)
+]
+wall_prof = [(-0.022, -0.22), (0.022, -0.22), (0.022, 0.22), (-0.022, 0.22)]
+balustrade = sweep(wall_prof, outer_path, scale_end=0.92, twist=0, closed=false)
+  | smooth(angle=45)
+  | mat("obsidian_balustrade", color=(0.13, 0.14, 0.16), metallic=0.84, roughness=0.22)
+
+# 内缘拉丝红铜斐波那契引光扶手
+inner_path = [
+  (
+    (r_inner - 0.04 * i / 72) * cos((turns_deg * pi / 180) * i / 72),
+    (r_inner - 0.04 * i / 72) * sin((turns_deg * pi / 180) * i / 72),
+    (i / 72 - 0.5) * h_tot + 0.26
+  )
+  for i in range(73)
+]
+rail_prof = [(0.022 * cos(2 * pi * i / 12), 0.022 * sin(2 * pi * i / 12)) for i in range(12)]
+copper_rail = sweep(rail_prof, inner_path, twist=0, closed=false)
+  | smooth(angle=60)
+  | mat("copper_handrail", color=(0.92, 0.50, 0.28), metallic=0.95, roughness=0.14, emissive=(0.80, 0.34, 0.12), emissive_strength=0.26)
+
+# 26 级无立柱悬臂暖石灰石踏步（中段 1 级为红铜主踏步）
+def tread(k) = (
+  extrude2d([
+    (r_inner - 0.04 * k / (n_steps - 1) + 0.05, -0.052),
+    (r_outer - 0.14 * k / (n_steps - 1) - 0.16, -0.100),
+    (r_outer - 0.14 * k / (n_steps - 1) - 0.16,  0.100),
+    (r_inner - 0.04 * k / (n_steps - 1) + 0.05,  0.052)
+  ], -0.018, 0.018)
+    | rot(0, 0, turns_deg * k / (n_steps - 1))
+    | move(0, 0, (k / (n_steps - 1) - 0.5) * h_tot)
+)
+
+s00 = tread(0)  | mat("st_00", color=(0.88, 0.85, 0.80), metallic=0.06, roughness=0.42)
+s01 = tread(1)  | mat("st_01", color=(0.88, 0.85, 0.80), metallic=0.06, roughness=0.42)
+s02 = tread(2)  | mat("st_02", color=(0.88, 0.85, 0.80), metallic=0.06, roughness=0.42)
+s03 = tread(3)  | mat("st_03", color=(0.88, 0.85, 0.80), metallic=0.06, roughness=0.42)
+s04 = tread(4)  | mat("st_04", color=(0.88, 0.85, 0.80), metallic=0.06, roughness=0.42)
+s05 = tread(5)  | mat("st_05", color=(0.88, 0.85, 0.80), metallic=0.06, roughness=0.42)
+s06 = tread(6)  | mat("st_06", color=(0.88, 0.85, 0.80), metallic=0.06, roughness=0.42)
+s07 = tread(7)  | mat("st_07", color=(0.88, 0.85, 0.80), metallic=0.06, roughness=0.42)
+s08 = tread(8)  | mat("st_08", color=(0.88, 0.85, 0.80), metallic=0.06, roughness=0.42)
+s09 = tread(9)  | mat("st_09", color=(0.88, 0.85, 0.80), metallic=0.06, roughness=0.42)
+s10 = tread(10) | mat("st_10", color=(0.88, 0.85, 0.80), metallic=0.06, roughness=0.42)
+s11 = tread(11) | mat("st_11", color=(0.88, 0.85, 0.80), metallic=0.06, roughness=0.42)
+s12 = tread(12) | mat("st_12", color=(0.90, 0.48, 0.26), metallic=0.92, roughness=0.18)
+s13 = tread(13) | mat("st_13", color=(0.88, 0.85, 0.80), metallic=0.06, roughness=0.42)
+s14 = tread(14) | mat("st_14", color=(0.88, 0.85, 0.80), metallic=0.06, roughness=0.42)
+s15 = tread(15) | mat("st_15", color=(0.88, 0.85, 0.80), metallic=0.06, roughness=0.42)
+s16 = tread(16) | mat("st_16", color=(0.88, 0.85, 0.80), metallic=0.06, roughness=0.42)
+s17 = tread(17) | mat("st_17", color=(0.88, 0.85, 0.80), metallic=0.06, roughness=0.42)
+s18 = tread(18) | mat("st_18", color=(0.88, 0.85, 0.80), metallic=0.06, roughness=0.42)
+s19 = tread(19) | mat("st_19", color=(0.88, 0.85, 0.80), metallic=0.06, roughness=0.42)
+s20 = tread(20) | mat("st_20", color=(0.88, 0.85, 0.80), metallic=0.06, roughness=0.42)
+s21 = tread(21) | mat("st_21", color=(0.88, 0.85, 0.80), metallic=0.06, roughness=0.42)
+s22 = tread(22) | mat("st_22", color=(0.88, 0.85, 0.80), metallic=0.06, roughness=0.42)
+s23 = tread(23) | mat("st_23", color=(0.88, 0.85, 0.80), metallic=0.06, roughness=0.42)
+s24 = tread(24) | mat("st_24", color=(0.88, 0.85, 0.80), metallic=0.06, roughness=0.42)
+s25 = tread(25) | mat("st_25", color=(0.88, 0.85, 0.80), metallic=0.06, roughness=0.42)`,
+  },
+  {
+    id: "ruled-hyperboloid",
+    name: "直纹双曲弦网塔",
+    category: "简历",
+    ops: "tube · ruled · hyperboloid",
+    summary: "数学建筑奇迹（舒霍夫塔 × 圣家堂直纹曲面）：28 根完全笔直的银钛与暗钛细杆，在空间交织出柔美沙漏双曲面，束腰悬停红铜环",
+    unit: "m",
+    params: [
+      { key: "twist_deg", label: "斜杆交织扭角", unit: "°", min: 60, max: 148, step: 6, defaultValue: 116 },
+      { key: "h_tot", label: "弦网总高", unit: "m", min: 1.80, max: 3.10, step: 0.10, defaultValue: 2.48 },
+      { key: "r_ring", label: "端环半径", unit: "m", min: 0.72, max: 1.12, step: 0.04, defaultValue: 0.90 },
+    ],
+    code: `units("m")
+r_ring = 0.90
+h_tot = 2.48
+twist_deg = 116
+twist_rad = twist_deg * pi / 180
+n_rods = 14
+
+# 上下黑曜石精密张力定型环
+ring_bot = pipe(r_ring + 0.045, r_ring - 0.135, 0.068, segs=64, z0=-h_tot / 2)
+  | bevel(outer_rim, 0.015, segs=2)
+  | mat("ring_obsidian_bot", color=(0.13, 0.14, 0.16), metallic=0.88, roughness=0.20)
+
+ring_top = pipe(r_ring + 0.045, r_ring - 0.135, 0.068, segs=64, z0=h_tot / 2 - 0.068)
+  | bevel(outer_rim, 0.015, segs=2)
+  | mat("ring_obsidian_top", color=(0.13, 0.14, 0.16), metallic=0.88, roughness=0.20)
+
+# 14 根顺时针亮银直线杆 + 14 根逆时针暗钛直线杆（双层错径零干涉织出双曲面）
+def rod_cw(k) = tube([
+  (r_ring * cos(2 * pi * k / n_rods), r_ring * sin(2 * pi * k / n_rods), -h_tot / 2 + 0.095),
+  (r_ring * cos(2 * pi * k / n_rods + twist_rad), r_ring * sin(2 * pi * k / n_rods + twist_rad), h_tot / 2 - 0.095)
+], r=0.022)
+
+def rod_ccw(k) = tube([
+  ((r_ring - 0.095) * cos(2 * pi * k / n_rods), (r_ring - 0.095) * sin(2 * pi * k / n_rods), -h_tot / 2 + 0.095),
+  ((r_ring - 0.095) * cos(2 * pi * k / n_rods - twist_rad), (r_ring - 0.095) * sin(2 * pi * k / n_rods - twist_rad), h_tot / 2 - 0.095)
+], r=0.020)
+
+cw00 = rod_cw(0)  | mat("cw_00", color=(0.82, 0.84, 0.88), metallic=0.92, roughness=0.18)
+cw01 = rod_cw(1)  | mat("cw_01", color=(0.82, 0.84, 0.88), metallic=0.92, roughness=0.18)
+cw02 = rod_cw(2)  | mat("cw_02", color=(0.82, 0.84, 0.88), metallic=0.92, roughness=0.18)
+cw03 = rod_cw(3)  | mat("cw_03", color=(0.82, 0.84, 0.88), metallic=0.92, roughness=0.18)
+cw04 = rod_cw(4)  | mat("cw_04", color=(0.82, 0.84, 0.88), metallic=0.92, roughness=0.18)
+cw05 = rod_cw(5)  | mat("cw_05", color=(0.82, 0.84, 0.88), metallic=0.92, roughness=0.18)
+cw06 = rod_cw(6)  | mat("cw_06", color=(0.82, 0.84, 0.88), metallic=0.92, roughness=0.18)
+cw07 = rod_cw(7)  | mat("cw_07", color=(0.82, 0.84, 0.88), metallic=0.92, roughness=0.18)
+cw08 = rod_cw(8)  | mat("cw_08", color=(0.82, 0.84, 0.88), metallic=0.92, roughness=0.18)
+cw09 = rod_cw(9)  | mat("cw_09", color=(0.82, 0.84, 0.88), metallic=0.92, roughness=0.18)
+cw10 = rod_cw(10) | mat("cw_10", color=(0.82, 0.84, 0.88), metallic=0.92, roughness=0.18)
+cw11 = rod_cw(11) | mat("cw_11", color=(0.82, 0.84, 0.88), metallic=0.92, roughness=0.18)
+cw12 = rod_cw(12) | mat("cw_12", color=(0.82, 0.84, 0.88), metallic=0.92, roughness=0.18)
+cw13 = rod_cw(13) | mat("cw_13", color=(0.82, 0.84, 0.88), metallic=0.92, roughness=0.18)
+
+cc00 = rod_ccw(0)  | mat("cc_00", color=(0.24, 0.25, 0.28), metallic=0.88, roughness=0.22)
+cc01 = rod_ccw(1)  | mat("cc_01", color=(0.24, 0.25, 0.28), metallic=0.88, roughness=0.22)
+cc02 = rod_ccw(2)  | mat("cc_02", color=(0.24, 0.25, 0.28), metallic=0.88, roughness=0.22)
+cc03 = rod_ccw(3)  | mat("cc_03", color=(0.24, 0.25, 0.28), metallic=0.88, roughness=0.22)
+cc04 = rod_ccw(4)  | mat("cc_04", color=(0.24, 0.25, 0.28), metallic=0.88, roughness=0.22)
+cc05 = rod_ccw(5)  | mat("cc_05", color=(0.24, 0.25, 0.28), metallic=0.88, roughness=0.22)
+cc06 = rod_ccw(6)  | mat("cc_06", color=(0.24, 0.25, 0.28), metallic=0.88, roughness=0.22)
+cc07 = rod_ccw(7)  | mat("cc_07", color=(0.24, 0.25, 0.28), metallic=0.88, roughness=0.22)
+cc08 = rod_ccw(8)  | mat("cc_08", color=(0.24, 0.25, 0.28), metallic=0.88, roughness=0.22)
+cc09 = rod_ccw(9)  | mat("cc_09", color=(0.24, 0.25, 0.28), metallic=0.88, roughness=0.22)
+cc10 = rod_ccw(10) | mat("cc_10", color=(0.24, 0.25, 0.28), metallic=0.88, roughness=0.22)
+cc11 = rod_ccw(11) | mat("cc_11", color=(0.24, 0.25, 0.28), metallic=0.88, roughness=0.22)
+cc12 = rod_ccw(12) | mat("cc_12", color=(0.24, 0.25, 0.28), metallic=0.88, roughness=0.22)
+cc13 = rod_ccw(13) | mat("cc_13", color=(0.24, 0.25, 0.28), metallic=0.88, roughness=0.22)
+
+# 悬浮在双曲面束腰最细处的微发光红铜内环
+waist_r = (r_ring - 0.095) * cos(twist_rad / 2) - 0.09
+copper_waist = pipe(waist_r, waist_r - 0.055, 0.055, segs=64, z0=-0.0275)
+  | bevel(outer_rim, 0.012, segs=2)
+  | mat("copper_waist_ring", color=(0.92, 0.50, 0.28), metallic=0.95, roughness=0.14, emissive=(0.82, 0.34, 0.12), emissive_strength=0.30)`,
+  },
+  {
+    id: "tensegrity-rings",
+    name: "张拉悬衡环",
+    category: "简历",
+    ops: "bezier · pipe · tensegrity",
+    summary: "反重力力学诗学雕塑：上下黑曜石与石灰石圆环零刚性接触，全靠中央那根微发光红铜悬索把整座上环拉在半空永恒平衡",
+    unit: "m",
+    params: [
+      { key: "h_gap", label: "悬浮高度", unit: "m", min: 1.48, max: 2.05, step: 0.06, defaultValue: 1.72 },
+      { key: "r_ring", label: "圆环半径", unit: "m", min: 0.80, max: 1.16, step: 0.04, defaultValue: 0.96 },
+    ],
+    code: `units("m")
+h_gap = 1.72
+r_ring = 0.96
+
+# 下环与向上悬伸过中心线的哑光黑曜石弯臂
+_bot_ring = pipe(r_ring, r_ring - 0.14, 0.085, segs=64, z0=0) | bevel(outer_rim, 0.018, segs=2)
+_bot_hook = sweep(
+  [(-0.045, -0.045), (0.045, -0.045), (0.045, 0.045), (-0.045, 0.045)],
+  bezier([(-r_ring + 0.07, 0, 0.04), (-0.52, 0, 0.72), (-0.18, 0, 1.18), (0.0, 0, 1.16)], segs=32),
+  scale_end=0.72, twist=0, closed=false
+) | smooth(angle=45)
+lower_tensegrity = _bot_ring | add(_bot_hook)
+  | mat("tensegrity_obsidian", color=(0.14, 0.15, 0.17), metallic=0.88, roughness=0.20)
+
+# 上环与向下探入下臂下方的悬浮暖石灰石弯臂（与下体零接触）
+_top_ring = pipe(r_ring, r_ring - 0.14, 0.085, segs=64, z0=h_gap) | bevel(outer_rim, 0.018, segs=2)
+_top_hook = sweep(
+  [(-0.045, -0.045), (0.045, -0.045), (0.045, 0.045), (-0.045, 0.045)],
+  bezier([(r_ring - 0.07, 0, h_gap + 0.04), (0.52, 0, h_gap - 0.68), (0.18, 0, 0.56), (0.0, 0, 0.58)], segs=32),
+  scale_end=0.72, twist=0, closed=false
+) | smooth(angle=45)
+upper_tensegrity = _top_ring | add(_top_hook)
+  | mat("tensegrity_limestone", color=(0.88, 0.85, 0.80), metallic=0.10, roughness=0.36)
+
+# 中央承重拉丝红铜悬索（把上臂反重力吊挂在下臂顶端）
+core_tendon = cyl(0.016, 0.48, segs=16, z0=0.63)
+  | mat("copper_tendon", color=(0.94, 0.50, 0.26), metallic=0.96, roughness=0.12, emissive=(0.90, 0.38, 0.14), emissive_strength=0.45)
+
+# 三根外缘定稳黄铜拉索
+def wire_at(a) = cyl(0.024, h_gap - 0.085, segs=14, z0=0.085) | move((r_ring - 0.07) * cos(a), (r_ring - 0.07) * sin(a), 0)
+w0 = wire_at(pi / 6)       | mat("wire_0", color=(0.86, 0.72, 0.48), metallic=0.92, roughness=0.20)
+w1 = wire_at(5 * pi / 6)   | mat("wire_1", color=(0.86, 0.72, 0.48), metallic=0.92, roughness=0.20)
+w2 = wire_at(3 * pi / 2)   | mat("wire_2", color=(0.86, 0.72, 0.48), metallic=0.92, roughness=0.20)`,
+  },
+  {
+    id: "celestial-armillary",
+    name: "极简三轴浑天仪",
+    category: "简历",
+    ops: "pipe · cut · tourbillon",
+    summary: "瑞士三轴陀飞轮 × 当代天文学雕塑：4 道嵌套倒角钛金/银/红铜刻度环（外环带 24 处 CNC 刻度缺口），倾斜黄铜地轴贯穿中央暖铜星核",
+    unit: "m",
+    params: [
+      { key: "tilt_deg", label: "赤道环倾角", unit: "°", min: 10, max: 66, step: 4, defaultValue: 36 },
+      { key: "r0", label: "外刻度环半径", unit: "m", min: 1.24, max: 1.72, step: 0.06, defaultValue: 1.48 },
+    ],
+    code: `units("m")
+r0 = 1.48
+tilt_deg = 36
+
+def notch_pts(n, r) = [(r * cos(2 * pi * i / n), r * sin(2 * pi * i / n), 0) for i in range(n)]
+
+# 外层赤道环（带 24 处 CNC 精密星轨刻度铣槽）
+ring_1 = pipe(r0, r0 - 0.095, 0.11, segs=72)
+  | bevel(outer_rim, 0.018, segs=2)
+  | cut(box(0.055, 0.032, 0.16), at=notch_pts(24, r0))
+  | rot(tilt_deg, 14, 0)
+  | mat("armillary_ring_1", color=(0.15, 0.16, 0.18), metallic=0.90, roughness=0.20)
+
+# 第二层拉丝银钛子午环
+ring_2 = pipe(r0 * 0.84, r0 * 0.84 - 0.075, 0.085, segs=72)
+  | bevel(outer_rim, 0.015, segs=2)
+  | rot(tilt_deg + 72, -38, 22)
+  | mat("armillary_ring_2", color=(0.76, 0.78, 0.82), metallic=0.93, roughness=0.16)
+
+# 第三层斜置深墨黑曜石陀螺环
+ring_3 = pipe(r0 * 0.68, r0 * 0.68 - 0.065, 0.072, segs=64)
+  | bevel(outer_rim, 0.012, segs=2)
+  | rot(-tilt_deg * 1.4, 54, -26)
+  | mat("armillary_ring_3", color=(0.18, 0.19, 0.22), metallic=0.88, roughness=0.22)
+
+# 最内层拉丝暖铜黄道内环
+ring_4 = pipe(r0 * 0.50, r0 * 0.50 - 0.048, 0.048, segs=64)
+  | bevel(outer_rim, 0.010, segs=1)
+  | rot(24, -64, 40)
+  | mat("armillary_copper_4", color=(0.92, 0.50, 0.28), metallic=0.95, roughness=0.14, emissive=(0.80, 0.34, 0.12), emissive_strength=0.25)
+
+# 倾斜穿透中心的精密黄铜星轨中轴
+axis_needle = cyl(0.026, r0 * 2.28, segs=20)
+  | bevel(top_rim, 0.010, segs=2)
+  | bevel(bottom_rim, 0.010, segs=2)
+  | rot(38, -28, 0)
+  | mat("celestial_needle", color=(0.88, 0.74, 0.52), metallic=0.94, roughness=0.18)
+
+# 微发光抛光红铜中心星核（精准中空穿轴）
+core_orb = sphere(0.24)
+  | smooth(angle=60)
+  | cut(cyl(0.032, 0.8, segs=20) | rot(38, -28, 0))
+  | mat("celestial_core", color=(0.92, 0.48, 0.24), metallic=0.96, roughness=0.12, emissive=(0.86, 0.36, 0.14), emissive_strength=0.35)`,
+  },
+  {
     id: "trefoil-knot",
     name: "三叶拓扑流环",
     category: "简历",
